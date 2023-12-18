@@ -152,72 +152,75 @@ public class MemoryImpl implements Memory {
   }
 
   /**
-   * Allocates a block of memory with the specified ID and dimension.
+   * Allocates a block of the specified dimension with the specified ID.
    *
-   * @param blockId   The ID of the block to allocate.
-   * @param dimension The dimension of the block to allocate.
+   * @param blockId      The ID of the block to allocate.
+   * @param dim    The dimension of the block to allocate.
+   * @param strategyType The strategy to use for the allocation.
    */
-  public void allocate(int blockId, int dimension, StrategyType strategyType) {
-    if (dimension > 0) {
-      int start = calculateLowAddress(blockId);
-      for (int i = start; i < start + dimension; i++) {
+  public boolean allocate(int blockId, int dim, StrategyType strategyType) {
+    if (dim <= 0 || dim > this.size) {
+      return false;
+    }
+    int startAddress = findStartAddress(dim, strategyType);
+    if (startAddress != -1) {
+      for (int i = startAddress; i < startAddress + dim; i++) {
         memory[i] = 1;
       }
-      if (strategyType == StrategyType.FIRST_FIT) {
-        allocatedBlocks.put(blockId, dimension);
-      } else if (strategyType == StrategyType.BEST_FIT) {
-        int bestfitId = -1;
-        int bestfitdim = Integer.MAX_VALUE;
-        for (Map.Entry<Integer, Integer> entry : allocatedBlocks.entrySet()) {
-          if (entry.getValue() >= dimension && entry.getValue() < bestfitdim) {
-            bestfitId = entry.getKey();
-            bestfitdim = entry.getValue();
+      allocatedBlocks.put(blockId, dim);
+    }
+    return true;
+  }
+
+  /**
+   * Finds the start address of a block with the specified dimension based on the strategy type.
+   *
+   * @param dimension    The dimension of the block to find the start address of.
+   * @param strategyType The strategy to use for the allocation.
+   * @return The start address of the block, if not found -1.
+   */
+  private int findStartAddress(int dimension, StrategyType strategyType) {
+    int bestStart = -1;
+    int bestSize;
+    if (strategyType == StrategyType.BEST_FIT) {
+      bestSize = Integer.MAX_VALUE;
+    } else {
+      bestSize = Integer.MIN_VALUE;
+    }
+
+    int currentStart = -1;
+    int currentSize = 0;
+    for (int i = 0; i < size; i++) {
+      if (memory[i] == 0) {
+        if (currentStart == -1) {
+          currentStart = i;
+        }
+        currentSize++;
+      }
+      if (i == size - 1 || memory[i] == 1) {
+        if (currentStart != -1 && currentSize >= dimension) {
+          if (strategyType == StrategyType.FIRST_FIT) {
+            return currentStart;
+          } else if (strategyType == StrategyType.BEST_FIT && currentSize < bestSize) {
+            bestStart = currentStart;
+            bestSize = currentSize;
+          } else if (strategyType == StrategyType.WORST_FIT && currentSize > bestSize) {
+            bestStart = currentStart;
+            bestSize = currentSize;
           }
         }
-        if (bestfitId != -1) {
-          allocatedBlocks.remove(bestfitId);
-          int bestFitStartAddress = calculateLowAddress(bestfitId);
-          for (int i = bestFitStartAddress; i < bestFitStartAddress + bestfitdim; i++) {
-            memory[i] = 0;
-          }
-          allocatedBlocks.put(blockId, dimension);
-          if (bestfitdim > dimension) {
-            allocatedBlocks.put(bestfitId, bestfitdim - dimension);
-          }
-        } else {
-          allocatedBlocks.put(blockId, dimension);
-        }
-      } else if (strategyType == StrategyType.WORST_FIT) {
-        int worstId = -1;
-        int worstDimension = Integer.MIN_VALUE;
-        for (Map.Entry<Integer, Integer> entry : allocatedBlocks.entrySet()) {
-          if (entry.getValue() >= dimension && entry.getValue() > worstDimension) {
-            worstId = entry.getKey();
-            worstDimension = entry.getValue();
-          }
-        }
-        if (worstId != -1) {
-          allocatedBlocks.remove(worstId);
-          int worstStat = calculateLowAddress(worstId);
-          for (int i = worstStat; i < worstStat + worstDimension; i++) {
-            memory[i] = 0;
-          }
-          allocatedBlocks.put(blockId, dimension);
-          if (worstDimension > dimension) {
-            allocatedBlocks.put(worstId, worstDimension - dimension);
-          }
-        } else {
-          allocatedBlocks.put(blockId, dimension);
-        }
+        currentStart = -1;
+        currentSize = 0;
       }
     }
+    return bestStart;
   }
 
   /**
    * Deallocates the block with the specified ID.
    *
    * @param blockId The ID of the block to deallocate.
-   * @return True if the deallocation was successful, false otherwise.
+   * @return True if the deallocation was successful, if not false.
    */
   public boolean deallocate(int blockId) {
     Integer dim = allocatedBlocks.get(blockId);
@@ -233,34 +236,44 @@ public class MemoryImpl implements Memory {
   }
 
   /**
-   * Compacts the memory by moving all allocated blocks to the beginning of the
-   * memory.
+   * Compacts the memory.
    */
   public void compact() {
-    int freeBlock = 0;
-    for (int i = 0; i < size; i++) {
-      if (allocatedBlocks.containsKey(i)) {
-        if (i != freeBlock) {
-          memory[freeBlock] = memory[i];
-          memory[i] = 0;
-        }
-        freeBlock++;
-      }
+    byte[] newMemory = new byte[size];
+    int nextFreeIndex = 0;
+    Map<Integer, Integer> newAllocatedBlocks = new HashMap<>();
+    for (Integer blockId : allocatedBlocks.keySet()) {
+      int blockSize = allocatedBlocks.get(blockId);
+      System.arraycopy(memory, calculateLowAddress(blockId), newMemory, nextFreeIndex, blockSize);
+
+      newAllocatedBlocks.put(blockId, blockSize);
+      nextFreeIndex += blockSize;
     }
-    allocatedBlocks.clear();
-    for (int i = 0; i < freeBlock; i++) {
-      allocatedBlocks.put(i, 1);
-    }
+    memory = newMemory;
+    allocatedBlocks = newAllocatedBlocks;
   }
 
+  /**
+   * Calculates the low address of the block with the specified ID.
+   *
+   * @param blockId The ID of the block to calculate the low address of.
+   * @return The low address of the block, if not found -1.
+   */
   private int calculateLowAddress(int blockId) {
-    int low = 0;
-    for (Map.Entry<Integer, Integer> entry : allocatedBlocks.entrySet()) {
-      if (entry.getKey() < blockId) {
-        low += entry.getValue();
+    int address = 0;
+    for (int i = 0; i < size; i++) {
+      if (memory[i] == 1) {
+        for (Map.Entry<Integer, Integer> entry : allocatedBlocks.entrySet()) {
+          if (entry.getKey() != blockId && entry.getValue() + address > i) {
+            address += entry.getValue();
+            break;
+          } else if (entry.getKey() == blockId) {
+            return address;
+          }
+        }
       }
     }
-    return low;
+    return -1;
   }
 
   /**

@@ -40,9 +40,8 @@ public class SimulationInstanceImpl implements SimulationInstance {
   @Override
   public void runAll() {
     while (!remainingInstructions.isEmpty()) {
-      Instruction inst = remainingInstructions.poll();
       try {
-        processInstruction(inst);
+        processInstruction(remainingInstructions.poll());
       } catch (InstructionException e) {
         instructionExceptions.add(e);
       }
@@ -52,26 +51,30 @@ public class SimulationInstanceImpl implements SimulationInstance {
   @Override
   public void run(int steps) {
     for (int i = 0; i < steps && !remainingInstructions.isEmpty(); i++) {
-      Instruction inst = remainingInstructions.poll();
       try {
-        processInstruction(inst);
+        processInstruction(remainingInstructions.poll());
       } catch (InstructionException e) {
         instructionExceptions.add(e);
       }
     }
   }
 
+  /**
+   * Processes the specified instruction.
+   *
+   * @param inst The instruction to be processed.
+   * @throws InstructionException If the instruction cannot be processed.
+   */
   private void processInstruction(Instruction inst) throws InstructionException {
     if (inst instanceof AllocationInstruction) {
       AllocationInstruction allInst = (AllocationInstruction) inst;
-      memory.allocate(allInst.getBlockId(), allInst.getDimension(),
-          strategyType);
+      if (!memory.allocate(allInst.getBlockId(), allInst.getDimension(), strategyType)) {
+        throw new InstructionException(inst, memory.calculateMaxAllocatableMemory());
+      }
     } else if (inst instanceof DeallocationInstruction) {
       DeallocationInstruction dealloInst = (DeallocationInstruction) inst;
-      boolean dealloSuc = memory.deallocate(dealloInst.getBlockId());
-      if (!dealloSuc) {
-        int maxAllocatable = memory.calculateMaxAllocatableMemory();
-        throw new InstructionException(inst, maxAllocatable);
+      if (!memory.deallocate(dealloInst.getBlockId())) {
+        throw new InstructionException(inst, memory.calculateMaxAllocatableMemory());
       }
     } else if (inst instanceof CompactInstruction) {
       memory.compact();
