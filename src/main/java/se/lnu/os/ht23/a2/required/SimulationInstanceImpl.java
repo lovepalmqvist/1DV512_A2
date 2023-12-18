@@ -40,9 +40,9 @@ public class SimulationInstanceImpl implements SimulationInstance {
   @Override
   public void runAll() {
     while (!remainingInstructions.isEmpty()) {
-      Instruction instruction = remainingInstructions.poll();
+      Instruction inst = remainingInstructions.poll();
       try {
-        processInstruction(instruction);
+        processInstruction(inst);
       } catch (InstructionException e) {
         instructionExceptions.add(e);
       }
@@ -52,31 +52,31 @@ public class SimulationInstanceImpl implements SimulationInstance {
   @Override
   public void run(int steps) {
     for (int i = 0; i < steps && !remainingInstructions.isEmpty(); i++) {
-      Instruction instruction = remainingInstructions.poll();
+      Instruction inst = remainingInstructions.poll();
       try {
-        processInstruction(instruction);
+        processInstruction(inst);
       } catch (InstructionException e) {
         instructionExceptions.add(e);
       }
     }
   }
 
-  private void processInstruction(Instruction instruction) throws InstructionException {
-    if (instruction instanceof AllocationInstruction) {
-      AllocationInstruction allocationInstruction = (AllocationInstruction) instruction;
-      memory.allocate(allocationInstruction.getBlockId(), allocationInstruction.getDimension(),
+  private void processInstruction(Instruction inst) throws InstructionException {
+    if (inst instanceof AllocationInstruction) {
+      AllocationInstruction allInst = (AllocationInstruction) inst;
+      memory.allocate(allInst.getBlockId(), allInst.getDimension(),
           strategyType);
-    } else if (instruction instanceof DeallocationInstruction) {
-      DeallocationInstruction deallocationInstruction = (DeallocationInstruction) instruction;
-      boolean deallocationSuccess = memory.deallocate(deallocationInstruction.getBlockId());
-      if (!deallocationSuccess) {
-        int maxAllocatableMemory = memory.calculateMaxAllocatableMemory();
-        throw new InstructionException(instruction, maxAllocatableMemory);
+    } else if (inst instanceof DeallocationInstruction) {
+      DeallocationInstruction dealloInst = (DeallocationInstruction) inst;
+      boolean dealloSuc = memory.deallocate(dealloInst.getBlockId());
+      if (!dealloSuc) {
+        int maxAllocatable = memory.calculateMaxAllocatableMemory();
+        throw new InstructionException(inst, maxAllocatable);
       }
-    } else if (instruction instanceof CompactInstruction) {
+    } else if (inst instanceof CompactInstruction) {
       memory.compact();
     } else {
-      throw new InstructionException(instruction, memory.calculateMaxAllocatableMemory());
+      throw new InstructionException(inst, memory.calculateMaxAllocatableMemory());
     }
   }
 

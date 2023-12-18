@@ -48,9 +48,9 @@ public class MemoryImpl implements Memory {
   @Override
   public BlockInterval getBlockInterval(int blockId) {
     if (containsBlock(blockId)) {
-      int lowAddress = calculateLowAddress(blockId);
-      int highAddress = lowAddress + blockDimension(blockId) - 1;
-      return new BlockInterval(lowAddress, highAddress);
+      int low = calculateLowAddress(blockId);
+      int high = low + blockDimension(blockId) - 1;
+      return new BlockInterval(low, high);
     } else {
       return null;
     }
@@ -58,62 +58,62 @@ public class MemoryImpl implements Memory {
 
   @Override
   public Set<Integer> neighboringBlocks(int blockId) {
-    Set<Integer> neighbors = new HashSet<>();
+    Set<Integer> adj = new HashSet<>();
     if (allocatedBlocks.containsKey(blockId)) {
       if (blockId > 0 && allocatedBlocks.containsKey(blockId - 1)) {
-        neighbors.add(blockId - 1);
+        adj.add(blockId - 1);
       }
       if (blockId < size - 1 && allocatedBlocks.containsKey(blockId + 1)) {
-        neighbors.add(blockId + 1);
+        adj.add(blockId + 1);
       }
     }
-    return neighbors;
+    return adj;
   }
 
   @Override
   public double fragmentation() {
-    int totalFreeMemory = 0;
-    int largestFreeBlock = 0;
-    int currentFreeBlock = 0;
+    int tot = 0;
+    int larg = 0;
+    int curr = 0;
 
     for (byte b : memory) {
       if (b == 0) {
-        totalFreeMemory++;
-        currentFreeBlock++;
+        tot++;
+        curr++;
       } else {
-        largestFreeBlock = Math.max(largestFreeBlock, currentFreeBlock);
-        currentFreeBlock = 0;
+        larg = Math.max(larg, curr);
+        curr = 0;
       }
     }
-    largestFreeBlock = Math.max(largestFreeBlock, currentFreeBlock);
+    larg = Math.max(larg, curr);
 
-    if (totalFreeMemory == 0) {
+    if (tot == 0) {
       return 0;
     }
-    return (1 - ((double) largestFreeBlock / totalFreeMemory)) * 100;
+    return (1 - ((double) larg / tot)) * 100;
   }
 
   @Override
   public Set<BlockInterval> freeSlots() {
-    Set<BlockInterval> freeSlotIntervals = new HashSet<>();
-    int startAddress = -1;
+    Set<BlockInterval> freeInt = new HashSet<>();
+    int start = -1;
     for (int address = 0; address < size; address++) {
       if (memory[address] == 0) {
-        if (startAddress == -1) {
-          startAddress = address;
+        if (start == -1) {
+          start = address;
         }
       } else {
-        if (startAddress != -1) {
-          int endAddress = address - 1;
-          freeSlotIntervals.add(new BlockInterval(startAddress, endAddress));
-          startAddress = -1;
+        if (start != -1) {
+          int end = address - 1;
+          freeInt.add(new BlockInterval(start, end));
+          start = -1;
         }
       }
     }
-    if (startAddress != -1) {
-      freeSlotIntervals.add(new BlockInterval(startAddress, size - 1));
+    if (start != -1) {
+      freeInt.add(new BlockInterval(start, size - 1));
     }
-    return freeSlotIntervals;
+    return freeInt;
   }
 
   @Override
@@ -132,23 +132,23 @@ public class MemoryImpl implements Memory {
 
   @Override
   public String toString() {
-    StringBuilder retStr = new StringBuilder("Memory Size = " + size + "\n");
+    StringBuilder str = new StringBuilder("Memory Size = " + size + "\n");
     if (blocks() != null) {
       for (int blockId : blocks()) {
         BlockInterval inter = getBlockInterval(blockId);
-        retStr.append("(").append(inter.getLowAddress()).append("-")
+        str.append("(").append(inter.getLowAddress()).append("-")
             .append(inter.getHighAddress()).append(")")
             .append(" --> ").append("ID ").append(blockId).append("\n");
       }
     }
     if (freeSlots() != null) {
       for (BlockInterval bi : freeSlots()) {
-        retStr.append("(").append(bi.getLowAddress()).append("-")
+        str.append("(").append(bi.getLowAddress()).append("-")
             .append(bi.getHighAddress()).append(")")
             .append(" --> ").append("EMPTY").append("\n");
       }
     }
-    return retStr.toString();
+    return str.toString();
   }
 
   /**
@@ -159,52 +159,52 @@ public class MemoryImpl implements Memory {
    */
   public void allocate(int blockId, int dimension, StrategyType strategyType) {
     if (dimension > 0) {
-      int startAddress = calculateLowAddress(blockId);
-      for (int i = startAddress; i < startAddress + dimension; i++) {
+      int start = calculateLowAddress(blockId);
+      for (int i = start; i < start + dimension; i++) {
         memory[i] = 1;
       }
       if (strategyType == StrategyType.FIRST_FIT) {
         allocatedBlocks.put(blockId, dimension);
       } else if (strategyType == StrategyType.BEST_FIT) {
-        int bestFitBlockId = -1;
-        int bestFitDimension = Integer.MAX_VALUE;
+        int bestfitId = -1;
+        int bestfitdim = Integer.MAX_VALUE;
         for (Map.Entry<Integer, Integer> entry : allocatedBlocks.entrySet()) {
-          if (entry.getValue() >= dimension && entry.getValue() < bestFitDimension) {
-            bestFitBlockId = entry.getKey();
-            bestFitDimension = entry.getValue();
+          if (entry.getValue() >= dimension && entry.getValue() < bestfitdim) {
+            bestfitId = entry.getKey();
+            bestfitdim = entry.getValue();
           }
         }
-        if (bestFitBlockId != -1) {
-          allocatedBlocks.remove(bestFitBlockId);
-          int bestFitStartAddress = calculateLowAddress(bestFitBlockId);
-          for (int i = bestFitStartAddress; i < bestFitStartAddress + bestFitDimension; i++) {
+        if (bestfitId != -1) {
+          allocatedBlocks.remove(bestfitId);
+          int bestFitStartAddress = calculateLowAddress(bestfitId);
+          for (int i = bestFitStartAddress; i < bestFitStartAddress + bestfitdim; i++) {
             memory[i] = 0;
           }
           allocatedBlocks.put(blockId, dimension);
-          if (bestFitDimension > dimension) {
-            allocatedBlocks.put(bestFitBlockId, bestFitDimension - dimension);
+          if (bestfitdim > dimension) {
+            allocatedBlocks.put(bestfitId, bestfitdim - dimension);
           }
         } else {
           allocatedBlocks.put(blockId, dimension);
         }
       } else if (strategyType == StrategyType.WORST_FIT) {
-        int worstFitBlockId = -1;
-        int worstFitDimension = Integer.MIN_VALUE;
+        int worstId = -1;
+        int worstDimension = Integer.MIN_VALUE;
         for (Map.Entry<Integer, Integer> entry : allocatedBlocks.entrySet()) {
-          if (entry.getValue() >= dimension && entry.getValue() > worstFitDimension) {
-            worstFitBlockId = entry.getKey();
-            worstFitDimension = entry.getValue();
+          if (entry.getValue() >= dimension && entry.getValue() > worstDimension) {
+            worstId = entry.getKey();
+            worstDimension = entry.getValue();
           }
         }
-        if (worstFitBlockId != -1) {
-          allocatedBlocks.remove(worstFitBlockId);
-          int worstFitStartAddress = calculateLowAddress(worstFitBlockId);
-          for (int i = worstFitStartAddress; i < worstFitStartAddress + worstFitDimension; i++) {
+        if (worstId != -1) {
+          allocatedBlocks.remove(worstId);
+          int worstStat = calculateLowAddress(worstId);
+          for (int i = worstStat; i < worstStat + worstDimension; i++) {
             memory[i] = 0;
           }
           allocatedBlocks.put(blockId, dimension);
-          if (worstFitDimension > dimension) {
-            allocatedBlocks.put(worstFitBlockId, worstFitDimension - dimension);
+          if (worstDimension > dimension) {
+            allocatedBlocks.put(worstId, worstDimension - dimension);
           }
         } else {
           allocatedBlocks.put(blockId, dimension);
@@ -220,12 +220,12 @@ public class MemoryImpl implements Memory {
    * @return True if the deallocation was successful, false otherwise.
    */
   public boolean deallocate(int blockId) {
-    Integer dimension = allocatedBlocks.get(blockId);
-    if (dimension == null) {
+    Integer dim = allocatedBlocks.get(blockId);
+    if (dim == null) {
       return false;
     }
-    int startAddress = calculateLowAddress(blockId);
-    for (int i = startAddress; i < startAddress + dimension; i++) {
+    int start = calculateLowAddress(blockId);
+    for (int i = start; i < start + dim; i++) {
       memory[i] = 0;
     }
     allocatedBlocks.remove(blockId);
@@ -237,30 +237,30 @@ public class MemoryImpl implements Memory {
    * memory.
    */
   public void compact() {
-    int nextFreeBlock = 0;
+    int freeBlock = 0;
     for (int i = 0; i < size; i++) {
       if (allocatedBlocks.containsKey(i)) {
-        if (i != nextFreeBlock) {
-          memory[nextFreeBlock] = memory[i];
+        if (i != freeBlock) {
+          memory[freeBlock] = memory[i];
           memory[i] = 0;
         }
-        nextFreeBlock++;
+        freeBlock++;
       }
     }
     allocatedBlocks.clear();
-    for (int i = 0; i < nextFreeBlock; i++) {
+    for (int i = 0; i < freeBlock; i++) {
       allocatedBlocks.put(i, 1);
     }
   }
 
   private int calculateLowAddress(int blockId) {
-    int lowAddress = 0;
+    int low = 0;
     for (Map.Entry<Integer, Integer> entry : allocatedBlocks.entrySet()) {
       if (entry.getKey() < blockId) {
-        lowAddress += entry.getValue();
+        low += entry.getValue();
       }
     }
-    return lowAddress;
+    return low;
   }
 
   /**
@@ -270,17 +270,17 @@ public class MemoryImpl implements Memory {
    * @return The maximum amount of memory that can be allocated in a single block.
    */
   public int calculateMaxAllocatableMemory() {
-    int maxAllocatableMemory = 0;
-    int currentFreeMemory = 0;
+    int max = 0;
+    int curr = 0;
     for (byte b : memory) {
       if (b == 0) {
-        currentFreeMemory++;
+        curr++;
       } else {
-        maxAllocatableMemory = Math.max(maxAllocatableMemory, currentFreeMemory);
-        currentFreeMemory = 0;
+        max = Math.max(max, curr);
+        curr = 0;
       }
     }
-    maxAllocatableMemory = Math.max(maxAllocatableMemory, currentFreeMemory);
-    return maxAllocatableMemory;
+    max = Math.max(max, curr);
+    return max;
   }
 }
