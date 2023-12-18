@@ -1,6 +1,5 @@
 package se.lnu.os.ht23.a2.required;
 
-
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -8,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import se.lnu.os.ht23.a2.provided.data.BlockInterval;
+import se.lnu.os.ht23.a2.provided.data.StrategyType;
 import se.lnu.os.ht23.a2.provided.interfaces.Memory;
 
 /**
@@ -48,13 +48,11 @@ public class MemoryImpl implements Memory {
   @Override
   public BlockInterval getBlockInterval(int blockId) {
     if (containsBlock(blockId)) {
-      // Calculate the low and high addresses based on the dimensions of allocated
-      // blocks
       int lowAddress = calculateLowAddress(blockId);
       int highAddress = lowAddress + blockDimension(blockId) - 1;
       return new BlockInterval(lowAddress, highAddress);
     } else {
-      return null; // Block with the specified ID is not allocated
+      return null;
     }
   }
 
@@ -79,7 +77,7 @@ public class MemoryImpl implements Memory {
     int currentFreeBlock = 0;
 
     for (byte b : memory) {
-      if (b == 0) { // Assuming a value of 0 indicates a free memory slot
+      if (b == 0) {
         totalFreeMemory++;
         currentFreeBlock++;
       } else {
@@ -88,59 +86,49 @@ public class MemoryImpl implements Memory {
       }
     }
     largestFreeBlock = Math.max(largestFreeBlock, currentFreeBlock);
-    // Check for a free block at the end
 
     if (totalFreeMemory == 0) {
-      return 0; // Avoid division by zero
+      return 0;
     }
-
-    // Calculate fragmentation as the proportion of the largest free block to the
-    // total free memory
     return (1 - ((double) largestFreeBlock / totalFreeMemory)) * 100;
   }
 
   @Override
   public Set<BlockInterval> freeSlots() {
     Set<BlockInterval> freeSlotIntervals = new HashSet<>();
-
     int startAddress = -1;
-
     for (int address = 0; address < size; address++) {
-      if (memory[address] == 0) { // Check if the memory slot is free
+      if (memory[address] == 0) {
         if (startAddress == -1) {
-          // Start a new free slot
           startAddress = address;
         }
       } else {
-        // This address is allocated
         if (startAddress != -1) {
-          // End the free slot and add it to the list
           int endAddress = address - 1;
           freeSlotIntervals.add(new BlockInterval(startAddress, endAddress));
           startAddress = -1;
         }
       }
     }
-
-    // If there's a free slot at the end of memory, add it
     if (startAddress != -1) {
       freeSlotIntervals.add(new BlockInterval(startAddress, size - 1));
     }
-
     return freeSlotIntervals;
   }
 
-  /*
-   * @Override
-   * public boolean equals(Object o) {
-   * if (this == o)
-   * return true;
-   * if (!(o instanceof MemoryImpl))
-   * return false;
-   * MemoryImpl other = (MemoryImpl) o;
-   * return size == other.size && allocatedBlocks.equals(other.allocatedBlocks);
-   * }
-   */
+  @Override
+  public boolean equals(Object o) {
+    /*
+     * TODO -----> FOR EXCELLENT ONLY <-----
+     * Replace this return statement with the method that confronts two Memory
+     * objects. It is used by the tests
+     * whenever AssertEquals is called and should return true only when the Memories
+     * are structured exactly in
+     * the same way (same dimension, blocks and disposition), regardless of the
+     * Simulation they come from.
+     */
+    return false;
+  }
 
   @Override
   public String toString() {
@@ -169,15 +157,59 @@ public class MemoryImpl implements Memory {
    * @param blockId   The ID of the block to allocate.
    * @param dimension The dimension of the block to allocate.
    */
-  public void allocate(int blockId, int dimension) {
+  public void allocate(int blockId, int dimension, StrategyType strategyType) {
     if (dimension > 0) {
       int startAddress = calculateLowAddress(blockId);
-
       for (int i = startAddress; i < startAddress + dimension; i++) {
-        memory[i] = 1; // Mark memory as occupied
+        memory[i] = 1;
       }
-
-      allocatedBlocks.put(blockId, dimension);
+      if (strategyType == StrategyType.FIRST_FIT) {
+        allocatedBlocks.put(blockId, dimension);
+      } else if (strategyType == StrategyType.BEST_FIT) {
+        int bestFitBlockId = -1;
+        int bestFitDimension = Integer.MAX_VALUE;
+        for (Map.Entry<Integer, Integer> entry : allocatedBlocks.entrySet()) {
+          if (entry.getValue() >= dimension && entry.getValue() < bestFitDimension) {
+            bestFitBlockId = entry.getKey();
+            bestFitDimension = entry.getValue();
+          }
+        }
+        if (bestFitBlockId != -1) {
+          allocatedBlocks.remove(bestFitBlockId);
+          int bestFitStartAddress = calculateLowAddress(bestFitBlockId);
+          for (int i = bestFitStartAddress; i < bestFitStartAddress + bestFitDimension; i++) {
+            memory[i] = 0;
+          }
+          allocatedBlocks.put(blockId, dimension);
+          if (bestFitDimension > dimension) {
+            allocatedBlocks.put(bestFitBlockId, bestFitDimension - dimension);
+          }
+        } else {
+          allocatedBlocks.put(blockId, dimension);
+        }
+      } else if (strategyType == StrategyType.WORST_FIT) {
+        int worstFitBlockId = -1;
+        int worstFitDimension = Integer.MIN_VALUE;
+        for (Map.Entry<Integer, Integer> entry : allocatedBlocks.entrySet()) {
+          if (entry.getValue() >= dimension && entry.getValue() > worstFitDimension) {
+            worstFitBlockId = entry.getKey();
+            worstFitDimension = entry.getValue();
+          }
+        }
+        if (worstFitBlockId != -1) {
+          allocatedBlocks.remove(worstFitBlockId);
+          int worstFitStartAddress = calculateLowAddress(worstFitBlockId);
+          for (int i = worstFitStartAddress; i < worstFitStartAddress + worstFitDimension; i++) {
+            memory[i] = 0;
+          }
+          allocatedBlocks.put(blockId, dimension);
+          if (worstFitDimension > dimension) {
+            allocatedBlocks.put(worstFitBlockId, worstFitDimension - dimension);
+          }
+        } else {
+          allocatedBlocks.put(blockId, dimension);
+        }
+      }
     }
   }
 
@@ -190,17 +222,14 @@ public class MemoryImpl implements Memory {
   public boolean deallocate(int blockId) {
     Integer dimension = allocatedBlocks.get(blockId);
     if (dimension == null) {
-      return false; // Block doesn't exist
+      return false;
     }
-
     int startAddress = calculateLowAddress(blockId);
-
     for (int i = startAddress; i < startAddress + dimension; i++) {
-      memory[i] = 0; // Mark memory as free
+      memory[i] = 0;
     }
-
     allocatedBlocks.remove(blockId);
-    return true; // Deallocation successful
+    return true;
   }
 
   /**
@@ -226,15 +255,11 @@ public class MemoryImpl implements Memory {
 
   private int calculateLowAddress(int blockId) {
     int lowAddress = 0;
-
-    // Iterate through all blocks and sum their dimensions until we reach the
-    // blockId
     for (Map.Entry<Integer, Integer> entry : allocatedBlocks.entrySet()) {
       if (entry.getKey() < blockId) {
         lowAddress += entry.getValue();
       }
     }
-
     return lowAddress;
   }
 
@@ -256,7 +281,6 @@ public class MemoryImpl implements Memory {
       }
     }
     maxAllocatableMemory = Math.max(maxAllocatableMemory, currentFreeMemory);
-    // Check for a free block at the end
     return maxAllocatableMemory;
   }
 }

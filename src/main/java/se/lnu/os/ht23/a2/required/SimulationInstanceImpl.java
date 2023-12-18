@@ -64,18 +64,19 @@ public class SimulationInstanceImpl implements SimulationInstance {
   private void processInstruction(Instruction instruction) throws InstructionException {
     if (instruction instanceof AllocationInstruction) {
       AllocationInstruction allocationInstruction = (AllocationInstruction) instruction;
-      memory.allocate(allocationInstruction.getBlockId(), allocationInstruction.getDimension());
+      memory.allocate(allocationInstruction.getBlockId(), allocationInstruction.getDimension(),
+          strategyType);
     } else if (instruction instanceof DeallocationInstruction) {
       DeallocationInstruction deallocationInstruction = (DeallocationInstruction) instruction;
       boolean deallocationSuccess = memory.deallocate(deallocationInstruction.getBlockId());
       if (!deallocationSuccess) {
-        int maxAllocatableMemory = memory.calculateMaxAllocatableMemory(); // Implement this method
+        int maxAllocatableMemory = memory.calculateMaxAllocatableMemory();
         throw new InstructionException(instruction, maxAllocatableMemory);
       }
     } else if (instruction instanceof CompactInstruction) {
       memory.compact();
     } else {
-      instructionExceptions.add(new InstructionException(instruction, 0));
+      throw new InstructionException(instruction, memory.calculateMaxAllocatableMemory());
     }
   }
 
