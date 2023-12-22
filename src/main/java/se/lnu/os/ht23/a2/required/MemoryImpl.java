@@ -42,7 +42,7 @@ public class MemoryImpl implements Memory {
 
   @Override
   public int blockDimension(int blockId) {
-    return allocatedBlocks.getOrDefault(blockId, 0);
+    return allocatedBlocks.getOrDefault(blockId, -1);
   }
 
   @Override
@@ -90,7 +90,9 @@ public class MemoryImpl implements Memory {
     if (tot == 0) {
       return 0;
     }
-    return (1 - ((double) larg / tot)) * 100;
+    return (1 - ((double) larg / tot)) * 100; //Returns the fragmentation in percentage.
+    // Unsure whether this is necessary as test works with or without it being percentage. 
+    // If not percentage, then just return 1 - ((double) larg / tot);.
   }
 
   @Override
