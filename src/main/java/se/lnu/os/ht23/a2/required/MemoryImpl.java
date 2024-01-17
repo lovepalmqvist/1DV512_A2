@@ -25,6 +25,9 @@ public class MemoryImpl implements Memory {
    * @param size The size of the memory.
    */
   public MemoryImpl(int size) {
+    if (size <= 0) {
+      throw new IllegalArgumentException("Memory size must be positive.");
+    }
     this.memory = new byte[size];
     this.size = size;
     this.allocatedBlocks = new HashMap<>();
@@ -157,25 +160,32 @@ public class MemoryImpl implements Memory {
    * Allocates a block of the specified dimension with the specified ID.
    *
    * @param blockId      The ID of the block to allocate.
-   * @param dim    The dimension of the block to allocate.
+   * @param dim          The dimension of the block to allocate.
    * @param strategyType The strategy to use for the allocation.
    */
   public boolean allocate(int blockId, int dim, StrategyType strategyType) {
-    if (dim <= 0 || dim > this.size) {
+    if (dim <= 0 || dim > this.size || calculateMaxAllocatableMemory() < dim) {
       return false;
     }
     int startAddress = findStartAddress(dim, strategyType);
     if (startAddress != -1) {
-      for (int i = startAddress; i < startAddress + dim; i++) {
-        memory[i] = 1;
+      try {
+        for (int i = startAddress; i < startAddress + dim; i++) {
+          memory[i] = 1;
+        }
+        allocatedBlocks.put(blockId, dim);
+        return true;
+      } catch (Exception e) {
+        // Handle any exceptions that may occur during allocation
+        return false;
       }
-      allocatedBlocks.put(blockId, dim);
     }
-    return true;
+    return false;
   }
 
   /**
-   * Finds the start address of a block with the specified dimension based on the strategy type.
+   * Finds the start address of a block with the specified dimension based on the
+   * strategy type.
    *
    * @param dimension    The dimension of the block to find the start address of.
    * @param strategyType The strategy to use for the allocation.
@@ -225,34 +235,42 @@ public class MemoryImpl implements Memory {
    * @return True if the deallocation was successful, if not false.
    */
   public boolean deallocate(int blockId) {
-    Integer dim = allocatedBlocks.get(blockId);
-    if (dim == null) {
+    try {
+      Integer dim = allocatedBlocks.get(blockId);
+      if (dim == null) {
+        return false;
+      }
+      int start = calculateLowAddress(blockId);
+      for (int i = start; i < start + dim; i++) {
+        memory[i] = 0;
+      }
+      allocatedBlocks.remove(blockId);
+      return true;
+    } catch (Exception e) {
+      // Handle any exceptions that may occur during deallocation
       return false;
     }
-    int start = calculateLowAddress(blockId);
-    for (int i = start; i < start + dim; i++) {
-      memory[i] = 0;
-    }
-    allocatedBlocks.remove(blockId);
-    return true;
   }
 
   /**
    * Compacts the memory.
    */
   public void compact() {
-    byte[] newMemory = new byte[size];
-    int nextFreeIndex = 0;
-    Map<Integer, Integer> newAllocatedBlocks = new HashMap<>();
-    for (Integer blockId : allocatedBlocks.keySet()) {
-      int blockSize = allocatedBlocks.get(blockId);
-      System.arraycopy(memory, calculateLowAddress(blockId), newMemory, nextFreeIndex, blockSize);
-
-      newAllocatedBlocks.put(blockId, blockSize);
-      nextFreeIndex += blockSize;
+    try {
+      byte[] newMemory = new byte[size];
+      int nextFreeIndex = 0;
+      Map<Integer, Integer> newAllocatedBlocks = new HashMap<>();
+      for (Integer blockId : allocatedBlocks.keySet()) {
+        int blockSize = allocatedBlocks.get(blockId);
+        System.arraycopy(memory, calculateLowAddress(blockId), newMemory, nextFreeIndex, blockSize);
+        newAllocatedBlocks.put(blockId, blockSize);
+        nextFreeIndex += blockSize;
+      }
+      memory = newMemory;
+      allocatedBlocks = newAllocatedBlocks;
+    } catch (Exception e) {
+      // Handle any exceptions that may occur during compacting
     }
-    memory = newMemory;
-    allocatedBlocks = newAllocatedBlocks;
   }
 
   /**
@@ -262,6 +280,9 @@ public class MemoryImpl implements Memory {
    * @return The low address of the block, if not found -1.
    */
   private int calculateLowAddress(int blockId) {
+    if (size == 0) {
+      return -1;
+    }
     int address = 0;
     for (int i = 0; i < size; i++) {
       if (memory[i] == 1) {
