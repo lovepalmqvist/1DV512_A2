@@ -60,7 +60,7 @@ public class SimulationInstanceImpl implements SimulationInstance {
   }
 
   /**
-   * Processes the specified instruction.
+   * Processes the specified instruction. Created to avoid code duplication.
    *
    * @param inst The instruction to be processed.
    * @throws InstructionException If the instruction cannot be processed.
