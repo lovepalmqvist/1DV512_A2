@@ -107,6 +107,7 @@ class SimulationTests {
     sim.runAll();
 
     System.out.println(sim.getMemory());
+    System.out.println(sim.getExceptions());
 
     assertEquals(0, sim.getInstructions().size());
     assertNull(sim.getInstructions().peek());

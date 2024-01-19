@@ -18,6 +18,7 @@ public class MemoryImpl implements Memory {
   private final int size;
   private byte[] memory;
   private Map<Integer, Integer> allocatedBlocks;
+  private Map<Integer, Integer> blockStartAddresses;
 
   /**
    * Constructs a new MemoryImpl object with the specified size.
@@ -28,6 +29,7 @@ public class MemoryImpl implements Memory {
     this.memory = new byte[size];
     this.size = size;
     this.allocatedBlocks = new HashMap<>();
+    this.blockStartAddresses = new HashMap<>();
   }
 
   @Override
@@ -100,15 +102,14 @@ public class MemoryImpl implements Memory {
   public Set<BlockInterval> freeSlots() {
     Set<BlockInterval> freeInt = new HashSet<>();
     int start = -1;
-    for (int address = 0; address < size; address++) {
-      if (memory[address] == 0) {
+    for (int i = 0; i < size; i++) {
+      if (memory[i] == 0) {
         if (start == -1) {
-          start = address;
+          start = i;
         }
       } else {
         if (start != -1) {
-          int end = address - 1;
-          freeInt.add(new BlockInterval(start, end));
+          freeInt.add(new BlockInterval(start, i - 1));
           start = -1;
         }
       }
@@ -171,8 +172,10 @@ public class MemoryImpl implements Memory {
         memory[i] = 1;
       }
       allocatedBlocks.put(blockId, dim);
+      blockStartAddresses.put(blockId, startAddress);
+      return true;
     }
-    return true;
+    return false;
   }
 
   /**
@@ -228,10 +231,14 @@ public class MemoryImpl implements Memory {
       return false;
     }
     int start = calculateLowAddress(blockId);
+    if (start == -1) {
+      return false;
+    }
     for (int i = start; i < start + dim; i++) {
       memory[i] = 0;
     }
     allocatedBlocks.remove(blockId);
+    blockStartAddresses.remove(blockId);
     return true;
   }
 
@@ -246,7 +253,7 @@ public class MemoryImpl implements Memory {
       int blockSize = allocatedBlocks.get(blockId);
       System.arraycopy(memory, calculateLowAddress(blockId), newMemory, nextFreeIndex, blockSize);
       newAllocatedBlocks.put(blockId, blockSize);
-      nextFreeIndex += blockSize;
+      nextFreeIndex += blockSize; 
     }
     memory = newMemory;
     allocatedBlocks = newAllocatedBlocks;
@@ -254,25 +261,9 @@ public class MemoryImpl implements Memory {
 
   /**
    * Calculates the low address of the block with the specified ID.
-   *
-   * @param blockId The ID of the block to calculate the low address of.
-   * @return The low address of the block, if not found -1.
    */
   private int calculateLowAddress(int blockId) {
-    int address = 0;
-    for (int i = 0; i < size; i++) {
-      if (memory[i] == 1) {
-        for (Map.Entry<Integer, Integer> entry : allocatedBlocks.entrySet()) {
-          if (entry.getKey() != blockId && entry.getValue() + address > i) {
-            address += entry.getValue();
-            break;
-          } else if (entry.getKey() == blockId) {
-            return address;
-          }
-        }
-      }
-    }
-    return 0;
+    return blockStartAddresses.getOrDefault(blockId, -1);
   }
 
   /**
