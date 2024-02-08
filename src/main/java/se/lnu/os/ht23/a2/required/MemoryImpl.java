@@ -3,6 +3,7 @@ package se.lnu.os.ht23.a2.required;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -92,7 +93,7 @@ public class MemoryImpl implements Memory {
     if (tot == 0) {
       return 0;
     }
-    return (1 - ((double) larg / tot)) * 100; // Returns the fragmentation in percentage.
+    return (1 - ((double) larg / tot)); // Returns the fragmentation in percentage.
     // Unsure whether this is necessary as test works with or without it being
     // percentage.
     // If not percentage, then just return 1 - ((double) larg / tot);.
@@ -100,7 +101,7 @@ public class MemoryImpl implements Memory {
 
   @Override
   public Set<BlockInterval> freeSlots() {
-    Set<BlockInterval> freeInt = new HashSet<>();
+    Set<BlockInterval> freeInt = new LinkedHashSet<>();
     int start = -1;
     for (int i = 0; i < size; i++) {
       if (memory[i] == 0) {
