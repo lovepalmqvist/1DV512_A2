@@ -98,12 +98,9 @@ class SimulationTests {
         new DeallocationInstruction(6),
         new DeallocationInstruction(9)));
 
-    SimulationInstance sim = new SimulationInstanceImpl(instr, new MemoryImpl(200), StrategyType.BEST_FIT);
+    //SimulationInstance sim = new SimulationInstanceImpl(instr, new MemoryImpl(200), StrategyType.BEST_FIT);
 
-    //SimulationInstance sim = new SimulationInstanceImpl(instr, new MemoryImpl(200), StrategyType.WORST_FIT);
-
-    //SimulationInstance sim = new SimulationInstanceImpl(instr, new MemoryImpl(200), StrategyType.FIRST_FIT);
-
+    /*
     sim.runAll();
 
     System.out.println(sim.getMemory());
@@ -123,5 +120,52 @@ class SimulationTests {
     assertFalse(sim.getMemory().containsBlock(9));
     assertTrue(sim.getMemory().containsBlock(10));
     assertFalse(sim.getMemory().containsBlock(100));
+    */
+
+    SimulationInstance sim = new SimulationInstanceImpl(instr, new MemoryImpl(200), StrategyType.WORST_FIT);
+
+    sim.runAll();
+
+    System.out.println(sim.getMemory());
+    System.out.println(sim.getExceptions());
+
+    assertEquals(0, sim.getInstructions().size());
+    assertNull(sim.getInstructions().peek());
+    //assertEquals(0, sim.getExceptions().size());
+    assertTrue(sim.getMemory().containsBlock(1));
+    assertTrue(sim.getMemory().containsBlock(2));
+    assertFalse(sim.getMemory().containsBlock(3));
+    assertFalse(sim.getMemory().containsBlock(4));
+    assertTrue(sim.getMemory().containsBlock(5));
+    assertFalse(sim.getMemory().containsBlock(6));
+    assertTrue(sim.getMemory().containsBlock(7));
+    assertFalse(sim.getMemory().containsBlock(8));
+    assertFalse(sim.getMemory().containsBlock(9));
+    assertFalse(sim.getMemory().containsBlock(10));
+    assertFalse(sim.getMemory().containsBlock(100));
+
+    //SimulationInstance sim = new SimulationInstanceImpl(instr, new MemoryImpl(200), StrategyType.FIRST_FIT);
+
+    /*
+    sim.runAll();
+
+    System.out.println(sim.getMemory());
+    System.out.println(sim.getExceptions());
+
+    assertEquals(0, sim.getInstructions().size());
+    assertNull(sim.getInstructions().peek());
+    //assertEquals(0, sim.getExceptions().size());
+    assertTrue(sim.getMemory().containsBlock(1));
+    assertTrue(sim.getMemory().containsBlock(2));
+    assertFalse(sim.getMemory().containsBlock(3));
+    assertFalse(sim.getMemory().containsBlock(4));
+    assertTrue(sim.getMemory().containsBlock(5));
+    assertFalse(sim.getMemory().containsBlock(6));
+    assertTrue(sim.getMemory().containsBlock(7));
+    assertFalse(sim.getMemory().containsBlock(8));
+    assertFalse(sim.getMemory().containsBlock(9));
+    assertTrue(sim.getMemory().containsBlock(10));
+    assertFalse(sim.getMemory().containsBlock(100));
+    */
   }
 }
