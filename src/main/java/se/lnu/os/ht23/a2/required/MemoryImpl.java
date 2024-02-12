@@ -1,6 +1,8 @@
 package se.lnu.os.ht23.a2.required;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -249,15 +251,24 @@ public class MemoryImpl implements Memory {
   public void compact() {
     byte[] newMemory = new byte[size];
     int nextFreeIndex = 0;
-    Map<Integer, Integer> newAllocatedBlocks = new HashMap<>();
-    for (Integer blockId : allocatedBlocks.keySet()) {
+    Map<Integer, Integer> newBlockStartAddress = new HashMap<>();
+
+    List<Integer> sortedBlockIds = new ArrayList<>(blockStartAddresses.keySet());
+    sortedBlockIds.sort(Comparator.comparingInt(blockStartAddresses::get));
+
+    for (Integer blockId : sortedBlockIds) {
       int blockSize = allocatedBlocks.get(blockId);
-      System.arraycopy(memory, calculateLowAddress(blockId), newMemory, nextFreeIndex, blockSize);
-      newAllocatedBlocks.put(blockId, blockSize);
+      System.arraycopy(memory, blockStartAddresses.get(blockId), newMemory, nextFreeIndex,
+          blockSize);
+      newBlockStartAddress.put(blockId, nextFreeIndex);
+
+      Arrays.fill(memory, blockStartAddresses.get(blockId), blockStartAddresses.get(blockId)
+          + blockSize, (byte) 0);
+      
       nextFreeIndex += blockSize; 
     }
     memory = newMemory;
-    allocatedBlocks = newAllocatedBlocks;
+    blockStartAddresses = newBlockStartAddress;
   }
 
   /**

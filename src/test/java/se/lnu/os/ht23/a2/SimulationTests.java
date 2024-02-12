@@ -122,6 +122,7 @@ class SimulationTests {
     assertFalse(sim.getMemory().containsBlock(100));
     */
 
+    
     SimulationInstance sim = new SimulationInstanceImpl(instr, new MemoryImpl(200), StrategyType.WORST_FIT);
 
     sim.runAll();
