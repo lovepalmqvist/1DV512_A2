@@ -98,9 +98,8 @@ class SimulationTests {
         new DeallocationInstruction(6),
         new DeallocationInstruction(9)));
 
-    //SimulationInstance sim = new SimulationInstanceImpl(instr, new MemoryImpl(200), StrategyType.BEST_FIT);
+    SimulationInstance sim = new SimulationInstanceImpl(instr, new MemoryImpl(200), StrategyType.BEST_FIT);
 
-    /*
     sim.runAll();
 
     System.out.println(sim.getMemory());
@@ -108,7 +107,7 @@ class SimulationTests {
 
     assertEquals(0, sim.getInstructions().size());
     assertNull(sim.getInstructions().peek());
-    //assertEquals(0, sim.getExceptions().size());
+    // assertEquals(0, sim.getExceptions().size());
     assertTrue(sim.getMemory().containsBlock(1));
     assertTrue(sim.getMemory().containsBlock(2));
     assertFalse(sim.getMemory().containsBlock(3));
@@ -120,53 +119,111 @@ class SimulationTests {
     assertFalse(sim.getMemory().containsBlock(9));
     assertTrue(sim.getMemory().containsBlock(10));
     assertFalse(sim.getMemory().containsBlock(100));
-    */
 
-    
-    SimulationInstance sim = new SimulationInstanceImpl(instr, new MemoryImpl(200), StrategyType.WORST_FIT);
-
-    sim.runAll();
-
-    System.out.println(sim.getMemory());
-    System.out.println(sim.getExceptions());
-
-    assertEquals(0, sim.getInstructions().size());
-    assertNull(sim.getInstructions().peek());
-    //assertEquals(0, sim.getExceptions().size());
-    assertTrue(sim.getMemory().containsBlock(1));
-    assertTrue(sim.getMemory().containsBlock(2));
-    assertFalse(sim.getMemory().containsBlock(3));
-    assertFalse(sim.getMemory().containsBlock(4));
-    assertTrue(sim.getMemory().containsBlock(5));
-    assertFalse(sim.getMemory().containsBlock(6));
-    assertTrue(sim.getMemory().containsBlock(7));
-    assertFalse(sim.getMemory().containsBlock(8));
-    assertFalse(sim.getMemory().containsBlock(9));
-    assertFalse(sim.getMemory().containsBlock(10));
-    assertFalse(sim.getMemory().containsBlock(100));
-
-    //SimulationInstance sim = new SimulationInstanceImpl(instr, new MemoryImpl(200), StrategyType.FIRST_FIT);
-
-    /*
-    sim.runAll();
-
-    System.out.println(sim.getMemory());
-    System.out.println(sim.getExceptions());
-
-    assertEquals(0, sim.getInstructions().size());
-    assertNull(sim.getInstructions().peek());
-    //assertEquals(0, sim.getExceptions().size());
-    assertTrue(sim.getMemory().containsBlock(1));
-    assertTrue(sim.getMemory().containsBlock(2));
-    assertFalse(sim.getMemory().containsBlock(3));
-    assertFalse(sim.getMemory().containsBlock(4));
-    assertTrue(sim.getMemory().containsBlock(5));
-    assertFalse(sim.getMemory().containsBlock(6));
-    assertTrue(sim.getMemory().containsBlock(7));
-    assertFalse(sim.getMemory().containsBlock(8));
-    assertFalse(sim.getMemory().containsBlock(9));
-    assertTrue(sim.getMemory().containsBlock(10));
-    assertFalse(sim.getMemory().containsBlock(100));
-    */
   }
+
+  @Test
+  void testScenario1() {
+    Queue<Instruction> instr = new ArrayDeque<>(Arrays.asList(
+        new AllocationInstruction(100, 1000),
+        new AllocationInstruction(1, 500),
+        new DeallocationInstruction(100),
+        new AllocationInstruction(2, 200),
+        new CompactInstruction(),
+        new DeallocationInstruction(2),
+        new AllocationInstruction(3, 500),
+        new DeallocationInstruction(1),
+        new AllocationInstruction(4, 100),
+        new CompactInstruction()));
+
+    SimulationInstance sim = new SimulationInstanceImpl(instr, new MemoryImpl(2000), StrategyType.FIRST_FIT);
+
+    sim.runAll();
+
+    System.out.println(sim.getMemory());
+    System.out.println(sim.getExceptions());
+
+    assertEquals(0, sim.getInstructions().size());
+    assertNull(sim.getInstructions().peek());
+
+    assertFalse(sim.getMemory().containsBlock(1));
+    assertFalse(sim.getMemory().containsBlock(2));
+    assertTrue(sim.getMemory().containsBlock(3));
+    assertTrue(sim.getMemory().containsBlock(4));
+    assertFalse(sim.getMemory().containsBlock(100));
+  }
+
+  @Test
+  void testScenario2() {
+    Queue<Instruction> instr = new ArrayDeque<>(Arrays.asList(
+        new AllocationInstruction(100, 600),
+        new AllocationInstruction(1, 200),
+        new AllocationInstruction(2, 200),
+        new DeallocationInstruction(1),
+        new DeallocationInstruction(10),
+        new AllocationInstruction(3, 100),
+        new AllocationInstruction(4, 100),
+        new CompactInstruction(),
+        new DeallocationInstruction(3),
+        new AllocationInstruction(5, 200),
+        new DeallocationInstruction(5),
+        new DeallocationInstruction(4),
+        new AllocationInstruction(6, 200)));
+
+    SimulationInstance sim = new SimulationInstanceImpl(instr, new MemoryImpl(500), StrategyType.BEST_FIT);
+
+    sim.runAll();
+
+    System.out.println(sim.getMemory());
+    System.out.println(sim.getExceptions());
+
+    assertEquals(0, sim.getInstructions().size());
+    assertNull(sim.getInstructions().peek());
+
+    assertFalse(sim.getMemory().containsBlock(1));
+    assertTrue(sim.getMemory().containsBlock(2));
+    assertFalse(sim.getMemory().containsBlock(3));
+    assertFalse(sim.getMemory().containsBlock(4));
+    assertFalse(sim.getMemory().containsBlock(5));
+    assertTrue(sim.getMemory().containsBlock(6));
+    assertFalse(sim.getMemory().containsBlock(100));
+  }
+
+  @Test
+  void testScenario3() {
+
+    Queue<Instruction> instr = new ArrayDeque<>(Arrays.asList(
+        new AllocationInstruction(100, 600),
+        new AllocationInstruction(1, 200),
+        new AllocationInstruction(2, 200),
+        new DeallocationInstruction(1),
+        new DeallocationInstruction(10),
+        new AllocationInstruction(3, 100),
+        new AllocationInstruction(4, 100),
+        new CompactInstruction(),
+        new DeallocationInstruction(3),
+        new AllocationInstruction(5, 200),
+        new DeallocationInstruction(5),
+        new DeallocationInstruction(4),
+        new AllocationInstruction(6, 200)));
+
+    SimulationInstance sim = new SimulationInstanceImpl(instr, new MemoryImpl(50), StrategyType.BEST_FIT);
+
+    sim.runAll();
+
+    System.out.println(sim.getMemory());
+    System.out.println(sim.getExceptions());
+
+    assertEquals(0, sim.getInstructions().size());
+    assertNull(sim.getInstructions().peek());
+
+    assertFalse(sim.getMemory().containsBlock(1));
+    assertFalse(sim.getMemory().containsBlock(2));
+    assertFalse(sim.getMemory().containsBlock(3));
+    assertFalse(sim.getMemory().containsBlock(4));
+    assertFalse(sim.getMemory().containsBlock(5));
+    assertFalse(sim.getMemory().containsBlock(6));
+    assertFalse(sim.getMemory().containsBlock(100));
+  }
+
 }
