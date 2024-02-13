@@ -83,7 +83,7 @@ class SimulationTests {
 
 
 
-  
+  // OUR OWN IMPLEMENTED TESTS BASED ON COMMENTS FROM MYMOODLE.
   @Test
   void testScenario1() {
     Queue<Instruction> instr = new ArrayDeque<>(Arrays.asList(
@@ -223,7 +223,7 @@ class SimulationTests {
 
     assertEquals(0, sim.getInstructions().size());
     assertNull(sim.getInstructions().peek());
-    // assertEquals(0, sim.getExceptions().size());
+    
     assertTrue(sim.getMemory().containsBlock(1));
     assertTrue(sim.getMemory().containsBlock(2));
     assertFalse(sim.getMemory().containsBlock(3));
