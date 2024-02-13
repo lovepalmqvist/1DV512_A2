@@ -95,10 +95,7 @@ public class MemoryImpl implements Memory {
     if (tot == 0) {
       return 0;
     }
-    return (1 - ((double) larg / tot)); // Returns the fragmentation in percentage.
-    // Unsure whether this is necessary as test works with or without it being
-    // percentage.
-    // If not percentage, then just return 1 - ((double) larg / tot);.
+    return (1 - ((double) larg / tot));
   }
 
   @Override

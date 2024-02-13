@@ -120,6 +120,8 @@ class SimulationTests {
     assertTrue(sim.getMemory().containsBlock(10));
     assertFalse(sim.getMemory().containsBlock(100));
 
+    assertEquals(0.4285714285714286, sim.getMemory().fragmentation());
+
   }
 
   @Test
@@ -170,7 +172,7 @@ class SimulationTests {
         new DeallocationInstruction(4),
         new AllocationInstruction(6, 200)));
 
-    SimulationInstance sim = new SimulationInstanceImpl(instr, new MemoryImpl(500), StrategyType.BEST_FIT);
+    SimulationInstance sim = new SimulationInstanceImpl(instr, new MemoryImpl(500), StrategyType.FIRST_FIT);
 
     sim.runAll();
 
@@ -207,7 +209,7 @@ class SimulationTests {
         new DeallocationInstruction(4),
         new AllocationInstruction(6, 200)));
 
-    SimulationInstance sim = new SimulationInstanceImpl(instr, new MemoryImpl(50), StrategyType.BEST_FIT);
+    SimulationInstance sim = new SimulationInstanceImpl(instr, new MemoryImpl(50), StrategyType.FIRST_FIT);
 
     sim.runAll();
 
