@@ -236,6 +236,11 @@ class SimulationTests {
     assertTrue(sim.getMemory().containsBlock(10));
     assertFalse(sim.getMemory().containsBlock(100));
 
+    assertEquals(0, sim.getMemory().blockDimension(0));
+
+    Set<Integer> expectedNeighbors = new HashSet<>(Arrays.asList(10, 2));
+    assertEquals(expectedNeighbors, sim.getMemory().neighboringBlocks(7));
+
     assertEquals(0.4285714285714286, sim.getMemory().fragmentation());
 
   }

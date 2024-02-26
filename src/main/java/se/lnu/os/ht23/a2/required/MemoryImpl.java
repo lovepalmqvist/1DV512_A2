@@ -47,7 +47,7 @@ public class MemoryImpl implements Memory {
 
   @Override
   public int blockDimension(int blockId) {
-    return allocatedBlocks.getOrDefault(blockId, -1);
+    return allocatedBlocks.getOrDefault(blockId, 0);
   }
 
   @Override
@@ -64,16 +64,44 @@ public class MemoryImpl implements Memory {
   @Override
   public Set<Integer> neighboringBlocks(int blockId) {
     Set<Integer> adj = new HashSet<>();
-    if (allocatedBlocks.containsKey(blockId)) {
-      if (blockId > 0 && allocatedBlocks.containsKey(blockId - 1)) {
-        adj.add(blockId - 1);
+    if (!allocatedBlocks.containsKey(blockId)) {
+      return adj;
+    }
+
+    BlockInterval currentBlock = getBlockInterval(blockId);
+    int currentStart = currentBlock.getLowAddress();
+    int currentEnd = currentBlock.getHighAddress();
+
+    for (int otherBlockId : allocatedBlocks.keySet()) {
+      if (otherBlockId == blockId) {
+        continue;
       }
-      if (blockId < size - 1 && allocatedBlocks.containsKey(blockId + 1)) {
-        adj.add(blockId + 1);
+
+      BlockInterval otherBlock = getBlockInterval(otherBlockId);
+      int otherStart = otherBlock.getLowAddress();
+      int otherEnd = otherBlock.getHighAddress();
+
+      if (currentEnd + 1 == otherStart || currentStart - 1 == otherEnd) {
+        adj.add(otherBlockId);
       }
     }
     return adj;
   }
+
+  /* The old incorrect implementation of neighboringBlocks.
+  public Set<Integer> neighboringBlocks(int blockId) {
+    Set<Integer> adj = new HashSet<>();
+    if (allocatedBlocks.containsKey(blockId)) {
+        if (blockId > 0 && allocatedBlocks.containsKey(blockId - 1)) {
+            adj.add(blockId - 1);
+        }
+        if (blockId < size - 1 && allocatedBlocks.containsKey(blockId + 1)) {
+            adj.add(blockId + 1);
+        }
+    }
+    return adj;
+  }
+  */
 
   @Override
   public double fragmentation() {
@@ -261,8 +289,8 @@ public class MemoryImpl implements Memory {
 
       Arrays.fill(memory, blockStartAddresses.get(blockId), blockStartAddresses.get(blockId)
           + blockSize, (byte) 0);
-      
-      nextFreeIndex += blockSize; 
+
+      nextFreeIndex += blockSize;
     }
     memory = newMemory;
     blockStartAddresses = newBlockStartAddress;
